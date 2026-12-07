@@ -238,25 +238,13 @@ img {
 }
 
 .cursor-trail__image {
-  aspect-ratio: 1 / 1;
-  border-radius: 0;
   box-shadow: 0 18px 40px rgba(15, 15, 15, 0.08);
   height: auto;
-  left: -100vw;
+  left: 0;
   max-width: none;
-  object-fit: cover;
   position: absolute;
-  top: -100vh;
-  transform: translate(-50%, -50%);
-  visibility: hidden;
-  inline-size: var(--trail-width, 180px);
+  top: 0;
   width: var(--trail-width);
-  will-change: left, top, transform;
-  z-index: var(--z);
-}
-
-.cursor-trail__image.is-visible {
-  visibility: visible;
 }
 
 .trail-zone {

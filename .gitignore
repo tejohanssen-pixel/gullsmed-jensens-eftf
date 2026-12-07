@@ -12,3 +12,6 @@ assets/*
 !assets/wooden-drawer.jpg
 !assets/engraving-tool.jpg
 !assets/ring-display.jpg
+!assets/trail/
+assets/trail/*
+!assets/trail/*.webp
