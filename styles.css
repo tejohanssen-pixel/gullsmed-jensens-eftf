@@ -481,7 +481,8 @@ img {
   grid-column: auto;
 }
 
-.info__column h2 {
+.info__column h2,
+.special-hours h2 {
   font-family: var(--font-mono);
   font-size: var(--label-size);
   font-weight: 400;
@@ -529,6 +530,77 @@ img {
   display: grid;
   gap: clamp(9px, 0.7vw, 12px);
   margin: 0;
+}
+
+.special-hours {
+  background: #d7061e;
+  color: #fff;
+  font-size: var(--body-size);
+  margin-top: calc(var(--space-faq-info) / 2);
+  padding-block: clamp(48px, 6vw, 96px);
+  padding-inline: clamp(34px, 4.5vw, 72px);
+  position: relative;
+}
+
+.special-hours::before {
+  --star-row: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='12' viewBox='0 0 44 12'%3E%3Cg fill='%23fff'%3E%3Ctext x='22' y='10' text-anchor='middle' font-family='monospace' font-size='13'%3E*%3C/text%3E%3Ccircle cx='6' cy='6' r='0.9'/%3E%3Ccircle cx='38' cy='6' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  --star-column: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='44' viewBox='0 0 12 44'%3E%3Cg transform='translate(12 0) rotate(90)' fill='%23fff'%3E%3Ctext x='22' y='10' text-anchor='middle' font-family='monospace' font-size='13'%3E*%3C/text%3E%3Ccircle cx='6' cy='6' r='0.9'/%3E%3Ccircle cx='38' cy='6' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  background:
+    var(--star-row) center top / 44px 12px space no-repeat,
+    var(--star-row) center bottom / 44px 12px space no-repeat,
+    var(--star-column) left center / 12px 44px no-repeat space,
+    var(--star-column) right center / 12px 44px no-repeat space;
+  content: "";
+  inset: 10px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.special-hours h2 {
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+
+.special-hours:not([hidden]) + .info {
+  margin-top: calc(var(--space-faq-info) / 2);
+}
+
+.special-hours .hours-list {
+  row-gap: clamp(14px, 1.5vw, 24px);
+}
+
+.special-hours .hours-list__row {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.special-hours dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (min-width: 761px) {
+  .special-hours .hours-list {
+    display: block;
+    column-count: 2;
+    column-gap: clamp(32px, 5vw, 64px);
+  }
+
+  .special-hours .hours-list__row {
+    break-inside: avoid;
+    margin-bottom: clamp(14px, 1.5vw, 24px);
+  }
+}
+
+@media (min-width: 1100px) {
+  .special-hours {
+    margin-inline: -24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .special-hours {
+    margin-inline: calc(-1 * var(--page-margin));
+  }
 }
 
 .hours-list__row {

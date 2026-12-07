@@ -86,7 +86,7 @@
             <span class="hero__title-main">Gullsmed Jensens</span>
             <span class="hero__title-lockup">
               <span>Eftf.</span>
-              <span class="status-badge" aria-label="Åpent nå">
+              <span class="status-badge" aria-label="Åpent nå" hidden>
                 <span class="status-badge__dot" aria-hidden="true"></span>
                 <span class="status-badge__text">Åpent nå</span>
                 <span class="status-badge__flick" aria-hidden="true">
@@ -116,7 +116,7 @@
       </section>
 
       <section class="faq" aria-label="Hos oss får du">
-        <p class="faq__eyebrow">Stikk innom?</p>
+        <p class="faq__eyebrow">Kom innom?</p>
 
         <div class="faq__items">
           <div class="faq__item" data-hover-image="./assets/workbench-tools.jpg" data-hover-rotation="-4deg">
@@ -209,6 +209,11 @@
         </div>
       </section>
 
+      <section class="special-hours" aria-labelledby="special-hours-title" hidden>
+        <h2 id="special-hours-title">Åpningstider i julen</h2>
+        <dl class="hours-list"></dl>
+      </section>
+
       <section class="info" aria-label="Butikkinformasjon">
         <div class="info__column info__column--hours">
           <h2>Åpningstider</h2>
@@ -275,6 +280,20 @@
     </main>
 
     <div class="cursor-trail" aria-hidden="true"></div>
+
+    <script type="application/json" id="special-hours-data">
+      [
+        {"from": "2026-12-13", "group": "sundays", "opens": "14:00", "closes": "17:00"},
+        {"from": "2026-12-17", "through": "2026-12-18", "group": "extended", "opens": "10:00", "closes": "18:00"},
+        {"from": "2026-12-19", "opens": "10:00", "closes": "16:00"},
+        {"from": "2026-12-20", "group": "sundays", "opens": "14:00", "closes": "17:00"},
+        {"from": "2026-12-21", "through": "2026-12-23", "group": "extended", "opens": "10:00", "closes": "18:00"},
+        {"from": "2026-12-24", "label": "Julaften", "opens": "10:00", "closes": "13:00"},
+        {"from": "2026-12-25", "through": "2026-12-27"},
+        {"from": "2026-12-28", "through": "2026-12-30", "label": "Romjulen", "opens": "10:00", "closes": "16:00"},
+        {"from": "2026-12-31", "label": "Nyttårsaften", "opens": "10:00", "closes": "13:00"}
+      ]
+    </script>
 
     <script>
       const trailRoot = document.querySelector(".cursor-trail");
@@ -606,6 +625,65 @@
 
       window.addEventListener("resize", hideAccordionHoverImage);
 
+      const specialHours = JSON.parse(document.getElementById("special-hours-data").textContent);
+      const specialHoursSection = document.querySelector(".special-hours");
+      const specialHoursList = specialHoursSection.querySelector(".hours-list");
+      const osloClock = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Oslo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      });
+      const dateLabel = new Intl.DateTimeFormat("nb-NO", {
+        timeZone: "UTC",
+        day: "numeric",
+        month: "short"
+      });
+      const dayLabel = new Intl.DateTimeFormat("nb-NO", {
+        timeZone: "UTC",
+        day: "numeric"
+      });
+      let lastRenderedDate;
+
+      const renderSpecialHours = (today) => {
+        if (today === lastRenderedDate) return;
+        lastRenderedDate = today;
+
+        const groups = new Map();
+        for (const { from, through = from, group = from, label, opens, closes } of specialHours) {
+          if (through < today) continue;
+
+          const key = JSON.stringify([group, through.slice(0, 7), opens, closes]);
+          if (!groups.has(key)) groups.set(key, { periods: [], opens, closes, current: false });
+          const entry = groups.get(key);
+          entry.periods.push({ first: new Date(from < today ? today : from), last: new Date(through), label });
+          entry.current ||= from <= today;
+        }
+
+        const rows = Array.from(groups.values(), ({ periods, opens, closes, current }) => {
+          const row = document.createElement("div");
+          const dates = document.createElement("dt");
+          const hours = document.createElement("dd");
+          dates.textContent = periods.map(({ first, last, label }, index) => {
+            const omitMonth = index < periods.length - 1 && first.getUTCMonth() === last.getUTCMonth();
+            return label ?? (omitMonth ? dayLabel : dateLabel).formatRange(first, last);
+          }).join(" og ");
+          hours.textContent = opens && closes
+            ? [opens, closes].map((time) => time.replace(/:00$/, "").replace(":", ".")).join("–")
+            : "Stengt";
+          row.className = "hours-list__row";
+          if (current) row.setAttribute("aria-current", "date");
+          row.append(dates, hours);
+          return row;
+        });
+
+        specialHoursList.replaceChildren(...rows);
+        specialHoursSection.hidden = rows.length === 0;
+      };
+
       const minutesFromTime = (time) => {
         const [hours, minutes] = time.split(":").map(Number);
         return hours * 60 + minutes;
@@ -649,13 +727,19 @@
       });
 
       const updateOpeningState = (date = new Date()) => {
-        const now = date;
-        const currentDayNumber = now.getDay();
-        const currentDay = String(currentDayNumber);
-        const currentMinutes = now.getHours() * 60 + now.getMinutes();
-        const currentRow = hourRows.find((row) => row.dataset.day === currentDay);
-        const opens = currentRow?.dataset.open;
-        const closes = currentRow?.dataset.close;
+        const { year, month, day, hour, minute } = Object.fromEntries(
+          osloClock.formatToParts(date).map(({ type, value }) => [type, value])
+        );
+        const today = [year, month, day].join("-");
+        const currentDay = String(new Date(today).getUTCDay());
+        const currentMinutes = Number(hour) * 60 + Number(minute);
+        const specialToday = specialHours.find(({ from, through = from }) => from <= today && today <= through);
+        const currentRow = specialToday ? undefined : hourRows.find((row) => row.dataset.day === currentDay);
+        const { opens, closes } = specialToday ?? {
+          opens: currentRow?.dataset.open,
+          closes: currentRow?.dataset.close
+        };
+        renderSpecialHours(today);
         const isOpen =
           Boolean(opens && closes) &&
           currentMinutes >= minutesFromTime(opens) &&
